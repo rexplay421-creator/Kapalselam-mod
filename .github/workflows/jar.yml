@@ -1,5 +1,5 @@
 
-name: Build Fabric Submarine
+name: Build Submarine Mod
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    name: Build
+    name: Build Fabric 1.21.1
     runs-on: ubuntu-latest
 
     steps:
@@ -25,32 +25,26 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Check Project Files
-        run: |
-          ls -la
-          find . -maxdepth 3 -type f | sort | head -100
+      - name: Setup Gradle 8.10
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10'
 
-      - name: Grant Execute Permission
+      - name: Verify Project
         run: |
-          if [ -f ./gradlew ]; then
-            chmod +x ./gradlew
-          fi
+          test -f build.gradle
+          test -f settings.gradle
+          test -f gradle.properties
+          echo "Project files verified"
 
       - name: Build Fabric Mod
-        run: |
-          if [ -f ./gradlew ]; then
-            ./gradlew build --no-daemon --stacktrace
-          elif [ -f ./build.gradle ]; ] || [ -f ./build.gradle.kts ]; then
-            gradle build --no-daemon --stacktrace
-          else
-            echo "ERROR: Gradle build file not found"
-            exit 1
-          fi
+        run: gradle build --no-daemon --stacktrace
 
       - name: Upload JAR
+        if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: Submarine-Fabric-1.21.1
+          name: kapalselam-fabric-1.21.1
           path: build/libs/*.jar
           if-no-files-found: error
           retention-days: 30
