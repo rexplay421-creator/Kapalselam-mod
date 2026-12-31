@@ -1,42 +1,40 @@
-name: jar
-on: [push, workflow_dispatch]
+
+name: Build Submarine Mod
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Ekstrak zip
-        run: |
-          zip=$(git log --name-only --pretty=format: -- '*.zip' | grep -m1 '\.zip$')
-          echo "Memakai: $zip"
-          unzip -o "$zip" -d mod
-      - uses: actions/setup-java@v4
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
-      - uses: gradle/actions/setup-gradle@v4
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10'
-      - name: Build
-        run: |
-          set -o pipefail
-          cd mod
-          gradle build --no-daemon 2>&1 | tee ../build.log
-      - name: Ringkasan error
-        if: failure()
-        run: |
-          {
-            echo '```'
-            if [ -f build.log ]; then
-              grep -A4 -E "error:|What went wrong" build.log | head -n 60
-            else
-              echo "Gagal sebelum Gradle jalan, cek langkah yang merah"
-            fi
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+
+      - name: Build Fabric Mod
+        run: gradle build --no-daemon --stacktrace
+
+      - name: Upload JAR
+        uses: actions/upload-artifact@v4
         with:
-          name: kapalselam-jar
-          path: mod/build/libs/*.jar
+          name: kapalselam-fabric-1.21.1
+          path: build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 30
