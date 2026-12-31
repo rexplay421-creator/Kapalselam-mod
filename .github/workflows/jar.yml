@@ -3,8 +3,7 @@ name: Build Submarine Mod
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -12,7 +11,6 @@ permissions:
 
 jobs:
   build:
-    name: Build Fabric 1.21.1
     runs-on: ubuntu-latest
 
     steps:
@@ -25,26 +23,47 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Setup Gradle 8.10
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10'
 
-      - name: Verify Project
+      - name: Locate Project
+        shell: bash
         run: |
-          test -f build.gradle
-          test -f settings.gradle
-          test -f gradle.properties
-          echo "Project files verified"
+          PROJECT_DIR=$(find . -type f -name build.gradle \
+            -not -path './.gradle/*' \
+            -printf '%h\n' | head -n 1)
+
+          if [ -z "$PROJECT_DIR" ]; then
+            ZIP_FILE=$(find . -maxdepth 2 -type f \
+              -iname '*.zip' | head -n 1)
+
+            if [ -n "$ZIP_FILE" ]; then
+              mkdir -p extracted
+              unzip -q "$ZIP_FILE" -d extracted
+
+              PROJECT_DIR=$(find extracted -type f \
+                -name build.gradle -printf '%h\n' | head -n 1)
+            fi
+          fi
+
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "ERROR: build.gradle not found"
+            find . -maxdepth 3 -type f
+            exit 1
+          fi
+
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Found project: $PROJECT_DIR"
 
       - name: Build Fabric Mod
-        run: gradle build --no-daemon --stacktrace
+        run: gradle -p "$PROJECT_DIR" build --no-daemon --stacktrace
 
       - name: Upload JAR
-        if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: kapalselam-fabric-1.21.1
-          path: build/libs/*.jar
+          name: Submarine-Fabric-1.21.1
+          path: '**/build/libs/*.jar'
           if-no-files-found: error
           retention-days: 30
