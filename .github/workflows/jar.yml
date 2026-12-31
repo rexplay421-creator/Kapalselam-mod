@@ -20,20 +20,34 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
-          cache: gradle
+
+      - name: Check Project Files
+        run: |
+          ls -la
+          find . -maxdepth 3 -type f | sort | head -100
 
       - name: Grant Execute Permission
-        run: chmod +x gradlew
+        run: |
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+          fi
 
       - name: Build Fabric Mod
-        run: ./gradlew build --no-daemon --stacktrace
+        run: |
+          if [ -f ./gradlew ]; then
+            ./gradlew build --no-daemon --stacktrace
+          elif [ -f ./build.gradle ]; ] || [ -f ./build.gradle.kts ]; then
+            gradle build --no-daemon --stacktrace
+          else
+            echo "ERROR: Gradle build file not found"
+            exit 1
+          fi
 
       - name: Upload JAR
-        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: Submarine-Fabric-1.21.1
