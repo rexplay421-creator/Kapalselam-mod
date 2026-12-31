@@ -1,9 +1,10 @@
 
-name: Build Submarine Mod
+name: Build Fabric Submarine
 
 on:
   push:
-    branches: ["main"]
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -11,6 +12,7 @@ permissions:
 
 jobs:
   build:
+    name: Build
     runs-on: ubuntu-latest
 
     steps:
@@ -22,19 +24,19 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.10'
+      - name: Grant Execute Permission
+        run: chmod +x gradlew
 
       - name: Build Fabric Mod
-        run: gradle build --no-daemon --stacktrace
+        run: ./gradlew build --no-daemon --stacktrace
 
       - name: Upload JAR
+        if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: kapalselam-fabric-1.21.1
+          name: Submarine-Fabric-1.21.1
           path: build/libs/*.jar
           if-no-files-found: error
           retention-days: 30
